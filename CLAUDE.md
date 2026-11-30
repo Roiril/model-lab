@@ -14,6 +14,14 @@
 | ビューワー起動 | `node server.js` |
 | ビューワーURL | http://localhost:3000 |
 
+## 検証
+
+- テスト: `node --test viewer/*/*.test.mjs tools/*.test.js` と、unittest 形式の `py -3.11 tools/studio_plate_test.py`・`tools/test_studio_parts.py`・`tools/test_lattice_*.py`
+- 現在 node の 56 件中 3 件（`viewer/lattice`）と `test_lattice_web.py` の 3 件が落ちる。c3・c4・c4-2 の `build/` が作業ツリーで消えているため（2026-11-30）
+- 機構は `tools/mechgate.py check`、カタログは `node tools/catalog.js check`（どちらも下の「モデル作成ワークフロー」）
+- 実物の確認: ビルドして、下の「ユーザーへの見せ方」の手順で `?model=<name>` を開く
+- 考え方は `~/.claude/rules/verification.md`。
+
 ---
 
 ## ディレクトリ構成
