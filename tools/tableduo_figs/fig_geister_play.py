@@ -45,7 +45,7 @@ VIEWS = {
     # 手の席の斜め後ろから。手の向こうに、こちらを向いた人
     "diag": dict(cam=(0.72, 0.62, 1.24), look=(0.02, -0.12, 0.925), lens=40, fstop=5.6, yaw=45),
     # 人の肩越し。手がこちらへ伸びてくる
-    "shoulder": dict(cam=(0.60, -0.56, 1.22), look=(-0.02, -0.01, 0.885), lens=38, fstop=5.6, yaw=0),
+    "shoulder": dict(cam=(0.82, -0.52, 1.23), look=(-0.02, -0.035, 0.925), lens=32, fstop=5.6, yaw=0),
 }
 v = VIEWS[arg("--view", "side")]
 
