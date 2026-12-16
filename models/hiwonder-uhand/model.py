@@ -598,7 +598,7 @@ def fingers(M):
 
 def thumb(M):
     """親指。基節は上下 2 枚の板、末節は 1 枚でその間に挟まる。板は右下がりに傾き、正面からは縁だけが見える。
-    上に銀の板（手のひらの板の後ろから末節の耳へ渡る）、下に真鍮の柱と押し棒。"""
+    上に銀の板（手のひらの板の切り欠きから末節の耳へ渡る）、下に真鍮の柱と押し棒。"""
     e1, e2, n, o = thumb_frame()
     L = P.THUMB_LAYERS
 
@@ -655,7 +655,7 @@ def thumb(M):
     cyl("thumb_strut", thumb_pt(a, b, h0), thumb_pt(a, b, h0 + 8.0), 1.5, M["brass"], n=16)
     cyl("rod_end1", thumb_pt(a, b, h0 + 7.5), thumb_pt(a, b, h0 + 11.0), 2.8, M["servo"], n=24, bevel=0.4)
     screw("rod_end1_s", thumb_pt(a, b, h0 + 11.0), n, M, r=1.5)
-    # 銀の板: 手のひらの板の後ろの柱から、末節の耳の上のねじへ渡る。両端は軸受けで浮かせ、ねじの頭をよける
+    # 銀の板: 手のひらの板の切り欠きの柱から、末節の耳の上のねじへ渡る。両端は軸受けで浮かせ、ねじの頭をよける
     r, sd = P.THUMB_CRANK_T
     nv = Vector((-du.y, du.x))
     ct = jt - du * r + nv * sd
@@ -672,12 +672,12 @@ def thumb(M):
     # 末節の耳と、耳から銀の板まで立つ軸（末節と一緒に動く）
     plate("thumb_distal_ear", ribbon([tuple(jt), tuple(ct)], [4.6, 3.1]), tm, Mm, M["acrylic"], bevel=0.3)
     cyl("thumb_distal_pin", thumb_pt(ct.x, ct.y, L["mid"][0]), thumb_pt(ct.x, ct.y, hc + P.LINK_T / 2), 1.9, M["bushing"], n=20)
-    # 固定側の柱（手のひらの板の裏から立ち、銀の板の下で止まる）
+    # 固定側の柱（手のひらの板の切り欠きの奥から横へ出た軸に載り、銀の板の下で止まる）
     f = thumb_pt(cf.x, cf.y, hc + P.LINK_T / 2)
     g = thumb_pt(cf.x, cf.y, hc + P.LINK_T / 2 + 4.5)
     cyl("thumb_crank_post", tuple(f), tuple(g), 2.2, M["bushing"], n=20)
     m = (f + g) / 2
-    cyl("thumb_crank_post_arm", (m.x, P.PALM_Y[1], m.z), tuple(m), 2.0, M["bushing"], n=6)
+    cyl("thumb_crank_post_arm", (m.x - 8.0, m.y, m.z), tuple(m), 1.4, M["bushing"], n=6)
 
 
 # ======================================================================

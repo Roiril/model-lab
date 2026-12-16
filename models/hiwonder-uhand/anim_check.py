@@ -15,7 +15,8 @@ import anim_lib
 import kin
 
 CRANK_TOL = 0.002      # 親指の銀の板の長さの変わりの許す幅（割合）。Unity の骨は伸び縮みしないので、変わると端が親指から外れて飛び出す
-CRANK_SIDE = 6.0       # 留めねじの中心が、基節の中心線から横へ離れてよい幅 [mm]（基節の板の半幅）
+CRANK_SIDE = 4.5       # 留めねじの中心が、基節の中心線から横へ離れてよい幅 [mm]（基節の板の半幅は 5.2〜6）
+CRANK_TILT = 2.0       # 伸ばした親指（量 0）と銀の板の、親指の板の面の中での傾き [deg]。大きいと、いいねの形で斜めに飛び出して見える
 SWEEP = 40
 
 
@@ -61,6 +62,10 @@ def main():
             errors.append(f"thumb: 銀の板の長さが {min(cs):.3f}〜{max(cs):.3f} 倍に変わる")
         if max(abs(v) for v in sides) > CRANK_SIDE:
             errors.append(f"thumb: 銀の板の留めねじが親指の幅から出る（中心線から {max(abs(v) for v in sides):.1f}mm）")
+        q = kin.thumb_points()
+        tilt = math.degrees(math.asin((kin.thumb_side(q["crank_t"]) - kin.thumb_side(q["crank_f"])) / kin.vlen(kin.vsub(q["crank_t"], q["crank_f"]))))
+        if abs(tilt) > CRANK_TILT:
+            errors.append(f"thumb: 伸ばしたとき銀の板が親指に対して {tilt:.1f} 度傾く")
         if any(b < a - 1e-6 for a, b in zip(tips, tips[1:])):
             errors.append("thumb: 末節の曲げが途中で戻る")
     except ValueError as e:
