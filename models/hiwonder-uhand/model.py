@@ -598,7 +598,7 @@ def fingers(M):
 
 def thumb(M):
     """親指。基節は上下 2 枚の板、末節は 1 枚でその間に挟まる。板は右下がりに傾き、正面からは縁だけが見える。
-    上に銀のクランク（翼の裏から親指へ渡る）、下に真鍮の柱と押し棒。"""
+    上に銀の板（手のひらの板の後ろから末節の耳へ渡る）、下に真鍮の柱と押し棒。"""
     e1, e2, n, o = thumb_frame()
     L = P.THUMB_LAYERS
 
@@ -638,8 +638,8 @@ def thumb(M):
     # 末節の中ほどに小ねじ（上から見えるもの）
     mid = jt + dm * (P.THUMB_TIP_LEN * 0.5)
     screw("thumb_distal_s", thumb_pt(mid.x, mid.y, L["mid"][0]), up, M, r=1.5)
-    # 上の板のねじ: 付け根寄りに小ねじ、銀のクランクの留め（28.3）と関節に座金つき
-    for k, (dist, big) in enumerate(((7.9, False), (28.3, True), (P.THUMB_PROX_LEN, True))):
+    # 上の板のねじ: 付け根寄りに小ねじ、関節に座金つき
+    for k, (dist, big) in enumerate(((7.9, False), (P.THUMB_PROX_LEN, True))):
         q = pv + du * dist
         top = thumb_pt(q.x, q.y, 0.0)
         if big:
@@ -655,22 +655,29 @@ def thumb(M):
     cyl("thumb_strut", thumb_pt(a, b, h0), thumb_pt(a, b, h0 + 8.0), 1.5, M["brass"], n=16)
     cyl("rod_end1", thumb_pt(a, b, h0 + 7.5), thumb_pt(a, b, h0 + 11.0), 2.8, M["servo"], n=24, bevel=0.4)
     screw("rod_end1_s", thumb_pt(a, b, h0 + 11.0), n, M, r=1.5)
-    # 銀のクランク: 翼の裏の柱から親指の手のひら側の張り出しへ渡る
-    fa, fb, fh = thumb_ab(P.THUMB_CRANK_F)
-    ta, tb, th = thumb_ab(P.THUMB_CRANK_T)
-    hc = min(fh, th, -P.LINK_T / 2 - 0.2)
+    # 銀の板: 手のひらの板の後ろの柱から、末節の耳の上のねじへ渡る。両端は軸受けで浮かせ、ねじの頭をよける
+    r, sd = P.THUMB_CRANK_T
+    nv = Vector((-du.y, du.x))
+    ct = jt - du * r + nv * sd
+    cf = Vector(P.THUMB_CRANK_F)
+    hc = P.THUMB_CRANK_H
     Mc = basis(tuple(e1), tuple(e2), tuple(o + n * hc))
-    path = [(fa, fb), (fa + (ta - fa) * 0.15, fb + (tb - fb) * 0.35), (fa + (ta - fa) * 0.85, fb + (tb - fb) * 0.65), (ta, tb)]
-    plate("thumb_crank", ribbon(path, 2.6), P.LINK_T, Mc, M["link"], bevel=0.25)
-    for k, q in enumerate(((fa, fb), (ta, tb))):
-        plate(f"thumb_crank_e{k}", circle(q, 3.3, 20), P.LINK_T, Mc, M["link"], bevel=0.25)
-        screw(f"thumb_crank_s{k}", thumb_pt(q[0], q[1], hc - P.LINK_T / 2), up, M, r=1.7)
-    # 親指側の受け（上の板から手のひら側へ出る黒い張り出し）
-    on_axis = pv + du * ((ta - pv.x) / du.x)
-    plate("thumb_crank_tab", ribbon([tuple(on_axis), (ta, tb)], [4.0, 3.3]), tu, Mu, M["acrylic"], bevel=0.3)
-    # 固定側の柱（翼の裏から）
-    f = Vector(P.THUMB_CRANK_F)
-    cyl("thumb_crank_post", (f.x, P.PALM_Y[1], f.z), tuple(f), 2.2, M["bushing"], n=6)
+    side = (ct - cf).normalized()
+    side = Vector((side.y, -side.x))            # 甲の側へわずかに反らせる（写真 20）
+    path = [tuple(cf + (ct - cf) * f + side * (1.6 * math.sin(math.pi * f))) for f in (0, 0.2, 0.4, 0.6, 0.8, 1)]
+    plate("thumb_crank", ribbon(path, 2.4), P.LINK_T, Mc, M["link"], bevel=0.25)
+    for k, q in enumerate((cf, ct)):
+        plate(f"thumb_crank_e{k}", circle(tuple(q), 3.1, 20), P.LINK_T, Mc, M["link"], bevel=0.25)
+        screw(f"thumb_crank_s{k}", thumb_pt(q.x, q.y, hc - P.LINK_T / 2), up, M, r=1.7)
+    # 末節の耳と、耳から銀の板まで立つ軸（末節と一緒に動く）
+    plate("thumb_distal_ear", ribbon([tuple(jt), tuple(ct)], [4.6, 3.1]), tm, Mm, M["acrylic"], bevel=0.3)
+    cyl("thumb_distal_pin", thumb_pt(ct.x, ct.y, L["mid"][0]), thumb_pt(ct.x, ct.y, hc + P.LINK_T / 2), 1.9, M["bushing"], n=20)
+    # 固定側の柱（手のひらの板の裏から立ち、銀の板の下で止まる）
+    f = thumb_pt(cf.x, cf.y, hc + P.LINK_T / 2)
+    g = thumb_pt(cf.x, cf.y, hc + P.LINK_T / 2 + 4.5)
+    cyl("thumb_crank_post", tuple(f), tuple(g), 2.2, M["bushing"], n=20)
+    m = (f + g) / 2
+    cyl("thumb_crank_post_arm", (m.x, P.PALM_Y[1], m.z), tuple(m), 2.0, M["bushing"], n=6)
 
 
 # ======================================================================

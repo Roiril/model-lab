@@ -36,7 +36,7 @@ ARM = "uhand"
 # 部品の名前（正規表現）→ 骨。上から順に当てる。{f} は指の名前
 RULES = [
     (r"wrist_(flange|hub)$", "base"),
-    (r"(palm_|hook_|sp_|servo\d|servo_plate$|thumb_servo|back_plate$|bp_|wall_|lip_|post\d|wrist_|thumb_crank_post$)", "hand"),
+    (r"(palm_|hook_|sp_|servo\d|servo_plate$|thumb_servo|back_plate$|bp_|wall_|lip_|post\d|wrist_|thumb_crank_post)", "hand"),
     (r"{f}_base", "hand"),
     (r"{f}_horn", "{f}_horn"),
     (r"{f}_rod", "{f}_rod"),
@@ -47,8 +47,7 @@ RULES = [
     (r"{f}_(tip|dip_pin)", "{f}_tip"),
     (r"(horn_|rod_end0)", "thumb_horn"),
     (r"push_rod$", "thumb_pushrod"),
-    (r"thumb_distal(_s.*)?$", "thumb_tip"),
-    (r"thumb_crank_tab$", "thumb_prox"),
+    (r"thumb_distal", "thumb_tip"),
     (r"thumb_crank", "thumb_crank"),
     (r"(thumb_(upper|lower|root|pivot|strut|w\d|s\d|n\d)|rod_end1)", "thumb_prox"),
 ]

@@ -63,7 +63,7 @@ py -3.11 models/hiwonder-uhand/anim.py unity <project>  # 使うプロジェク�
 |---|---|
 | クリップの間・順番・速さ | `anim/clips/<名前>.json` |
 | 「握った形」「ピースの形」そのもの | `anim/poses.json` |
-| 指の曲がりの深さ（全クリップに効く） | `kin.py` の `FINGER_MCP_MAX`（45 まで）`THUMB_PROX_MAX` `THUMB_TIP_MAX` |
+| 指の曲がりの深さ（全クリップに効く） | `kin.py` の `FINGER_MCP_MAX`（45 まで）`THUMB_PROX_MAX`。親指の先の曲がりは `params.py` の `THUMB_CRANK_F` `THUMB_CRANK_T` から決まる |
 | 関節どうしの連動の比 | `params.py` の `F_G`（S 字の板の上端）と `F_A` `F_D`（銀の連結板の両端）。形も一緒に変わる |
 | 部品の形・位置 | `model.py` `params.py`。変えたら `anim.py build` まで通す |
 | どの部品がどの骨に付くか | `anim_build.py` の `RULES`。当たらない部品があると止まる |
@@ -90,7 +90,7 @@ py -3.11 models/hiwonder-uhand/anim.py unity <project>  # 使うプロジェク�
 
 ## 6. 知っておくこと
 
-- **親指の銀のクランクは伸び縮みで合わせている**（最大 1.33 倍）。資料から仕組みが読めず、固定側から親指を追わせているため。検査の幅は `anim_check.py` の `CRANK_STRETCH`。仕組みが分かったら `kin.thumb_pose` を直して幅を狭める
+- **親指の銀の板は長さが変わらない**（手のひらの板の後ろの柱と末節の耳をつなぐ 4 節リンク。2026-12-16）。Unity の骨は伸び縮みしないので、伸び縮みで合わせると端が親指から外れて飛び出す。長さの変わりと留めねじの横ずれは `anim_check.py` が調べる
 - 指の引き棒は長さが変わらない。基節の後ろの腕（`F_LEVER`）と、手のひらの板の後ろで回るサーボのホーンをつなぐ。ホーンの軸の位置と腕の長さは推定（`FINGER_SHAFT_DZ` `FINGER_HORN_R` `FINGER_HORN_REST`）
 - S 字の板の上端 `F_G` は中節の板の尾の先。実物の写真（2026-11-10。握った姿勢で付け根 43 度・次の関節 74 度）に合う位置を計算で選んだ。付け根が 52 度を超えると板が届かないので、`FINGER_MCP_MAX` は 45 より上げない
 - 書き出し（FBX・GLB・目録）と確認用の絵は git に入れない。別の PC では `anim.py build` で作る

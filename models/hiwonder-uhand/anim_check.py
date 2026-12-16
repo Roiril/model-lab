@@ -4,7 +4,7 @@ py -3.11 models/hiwonder-uhand/anim_check.py [--json]
 exit 0 なら合格。クリップを足したり kin.py・params.py を変えたりしたら、書き出す前に必ず通す。
   1. クリップの定義（anim/poses.json・anim/clips/*.json）の書式と値の範囲
   2. 量を端から端まで動かしたとき、指の連結が解けて、曲げが途中で戻らないこと
-  3. 指の引き棒が端から端まで届くこと。伸び縮みで合わせている親指のクランクの伸びが決めた幅に収まること
+  3. 指の引き棒が端から端まで届くこと。親指の銀の板の長さが変わらず、留めねじが親指の板の幅に収まること
   4. すべてのクリップのすべてのフレームで姿勢が計算できること
 """
 import json
@@ -14,7 +14,8 @@ import sys
 import anim_lib
 import kin
 
-CRANK_STRETCH = (0.75, 1.35)   # 親指の銀のクランク。資料から仕組みが読めず、固定側から親指を追わせて伸びで合わせている（今の最大は 1.33）
+CRANK_TOL = 0.002      # 親指の銀の板の長さの変わりの許す幅（割合）。Unity の骨は伸び縮みしないので、変わると端が親指から外れて飛び出す
+CRANK_SIDE = 6.0       # 留めねじの中心が、基節の中心線から横へ離れてよい幅 [mm]（基節の板の半幅）
 SWEEP = 40
 
 
@@ -46,15 +47,22 @@ def main():
             errors.append(f"{nm}: ホーンの角度が途中で飛ぶ")
     # 親指
     try:
-        cs, hs = [], []
+        cs, hs, sides, tips = [], [], [], []
         for k in range(SWEEP + 1):
             _, info = kin.thumb_pose(k / SWEEP)
             cs.append(info["crank_stretch"])
             hs.append(math.degrees(info["horn"]))
+            sides.append(info["crank_side"])
+            tips.append(info["tip"])
         report["thumb"] = dict(horn_deg=[round(min(hs), 1), round(max(hs), 1)],
-                               crank_stretch=[round(min(cs), 3), round(max(cs), 3)])
-        if min(cs) < CRANK_STRETCH[0] or max(cs) > CRANK_STRETCH[1]:
-            errors.append(f"thumb: クランクの伸びが {min(cs):.2f}〜{max(cs):.2f}（許す幅 {CRANK_STRETCH}）")
+                               crank_stretch=[round(min(cs), 3), round(max(cs), 3)],
+                               crank_side=[round(min(sides), 1), round(max(sides), 1)], tip_deg=round(math.degrees(tips[-1]), 1))
+        if min(cs) < 1 - CRANK_TOL or max(cs) > 1 + CRANK_TOL:
+            errors.append(f"thumb: 銀の板の長さが {min(cs):.3f}〜{max(cs):.3f} 倍に変わる")
+        if max(abs(v) for v in sides) > CRANK_SIDE:
+            errors.append(f"thumb: 銀の板の留めねじが親指の幅から出る（中心線から {max(abs(v) for v in sides):.1f}mm）")
+        if any(b < a - 1e-6 for a, b in zip(tips, tips[1:])):
+            errors.append("thumb: 末節の曲げが途中で戻る")
     except ValueError as e:
         errors.append(str(e))
 
@@ -79,7 +87,7 @@ def main():
                 r = report[nm]
                 print(f"{nm:7s} 握りきったときの関節 {r['full_deg']} 度 / ホーンの角度 {r['horn_deg']} 度")
         if "thumb" in report:
-            print(f"thumb   ホーンの角度 {report['thumb']['horn_deg']} 度 / クランクの伸び {report['thumb']['crank_stretch']}")
+            print(f"thumb   ホーンの角度 {report['thumb']['horn_deg']} 度 / 銀の板の長さ {report['thumb']['crank_stretch']} 倍・中心線からの横 {report['thumb']['crank_side']} mm / 末節 {report['thumb']['tip_deg']} 度")
         for name, c in report["clips"].items():
             print(f"clip {name:18s} {c['frames']:4d} フレーム {c['seconds']:5.2f} 秒{' 繰り返し' if c['loop'] else ''}")
         for e in errors:

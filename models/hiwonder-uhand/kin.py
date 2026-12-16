@@ -27,7 +27,6 @@ DOFS = {
 }
 FINGER_MCP_MAX = 45.0     # 付け根の最大の曲げ [deg]。このとき次の関節は約 81 度、指先は約 65 度。52 度を超えると S 字の板が届かなくなる
 THUMB_PROX_MAX = 46.0     # 親指の基節が手のひら側へ倒れる角度 [deg]
-THUMB_TIP_MAX = 38.0      # 親指の末節の曲げ [deg]
 WRIST_MAX = 90.0
 
 
@@ -273,33 +272,78 @@ def thumb_points():
     pv = (P.THUMB_PIVOT_A, 0.0)
     jt = (pv[0] + du[0] * P.THUMB_PROX_LEN, pv[1] + du[1] * P.THUMB_PROX_LEN)
     st = (pv[0] + du[0] * P.THUMB_STRUT, pv[1] + du[1] * P.THUMB_STRUT)
+    r, s = P.THUMB_CRANK_T
+    ct = (jt[0] - r * du[0] - s * du[1], jt[1] - r * du[1] + s * du[0])
     hx, hz = P.HORN_TIP
     sx, sz = P.THUMB_SERVO_SHAFT
     return dict(pivot=thumb_pt(pv[0], pv[1], 5.0), joint=thumb_pt(jt[0], jt[1], 5.0),
                 strut=thumb_pt(st[0], st[1], P.THUMB_LAYERS["lower"][1] + 9.5),
                 horn_tip=(hx, P.HORN_Y - 2.8, hz), shaft=(sx, P.HORN_Y, sz),
-                crank_f=tuple(P.THUMB_CRANK_F), crank_t=tuple(P.THUMB_CRANK_T))
+                crank_f=thumb_pt(*P.THUMB_CRANK_F, P.THUMB_CRANK_H), crank_t=thumb_pt(*ct, P.THUMB_CRANK_H))
+
+
+def thumb_tip_angle(u, steps=24):
+    """銀の板の長さが変わらない条件から、末節の曲げ [rad] を出す。0 から少しずつ進めて解の枝を取り違えないようにする。"""
+    e1, e2, n, o = thumb_frame()
+    q = thumb_points()
+    L = vlen(vsub(q["crank_t"], q["crank_f"]))
+    step = math.radians(0.5)
+    t = 0.0
+    m = max(1, int(math.ceil(abs(u) * steps)))
+    for k in range(1, m + 1):
+        Wp = rot_axis(n, math.radians(THUMB_PROX_MAX) * u * k / m, q["pivot"])
+
+        def err(a):
+            return vlen(vsub(apply(mul(Wp, rot_axis(n, a, q["joint"])), q["crank_t"]), q["crank_f"])) - L
+
+        lo = t - step
+        while err(lo) * err(lo + step) > 0:
+            lo += step
+            if lo > t + math.radians(15):
+                raise ValueError(f"thumb: 銀の板が届かない (u={u * k / m:.3f})")
+        hi = lo + step
+        for _ in range(40):
+            md = (lo + hi) / 2
+            if err(lo) * err(md) <= 0:
+                hi = md
+            else:
+                lo = md
+        t = (lo + hi) / 2
+    return t
+
+
+def thumb_side(p):
+    """寸法図の姿勢での点 p が、基節の中心線から手のひら側へ何 mm 離れているか。"""
+    e1, e2, n, o = thumb_frame()
+    d = math.radians(P.THUMB_DIR)
+    v = vsub(p, thumb_pt(P.THUMB_PIVOT_A, 0.0))
+    return dot(v, e2) * math.cos(d) - dot(v, e1) * math.sin(d)
 
 
 def thumb_pose(u):
-    """親指。基節が付け根の軸まわりに手のひら側へ倒れ、末節が関節で曲がる。
-    ホーンは、押し棒の長さが変わらない角度まで回る。銀のクランクは固定側から親指を追う（伸び縮みで合わせる）。"""
+    """親指。基節が付け根の軸まわりに手のひら側へ倒れ、銀の板に引かれて末節が関節で曲がる。
+    ホーンは、押し棒の長さが変わらない角度まで回る。"""
+    return thumb_pose_angles(math.radians(THUMB_PROX_MAX) * u, thumb_tip_angle(u), f"u={u:.3f}")
+
+
+def thumb_pose_angles(prox, tip_a, what=""):
+    """基節と末節の角度 [rad] を直に決めた親指。連動から外れた角度では、銀の板が伸び縮みする（静止画用）。"""
     e1, e2, n, o = thumb_frame()
     q = thumb_points()
-    Wp = rot_axis(n, math.radians(THUMB_PROX_MAX) * u, q["pivot"])
-    Wt = mul(Wp, rot_axis(n, math.radians(THUMB_TIP_MAX) * u, q["joint"]))
+    Wp = rot_axis(n, prox, q["pivot"])
+    Wt = mul(Wp, rot_axis(n, tip_a, q["joint"]))
     strut = apply(Wp, q["strut"])
     L = vlen(vsub(q["strut"], q["horn_tip"]))
 
-    gamma = horn_angle(q["shaft"], q["horn_tip"], strut, L, f"thumb: 押し棒 (u={u:.3f}) ")
+    gamma = horn_angle(q["shaft"], q["horn_tip"], strut, L, f"thumb: 押し棒 ({what}) ")
     Wh = rot_axis((0, 1, 0), gamma, q["shaft"])
     tip = apply(Wh, q["horn_tip"])
     Wrod = aim(q["horn_tip"], tip, vsub(q["strut"], q["horn_tip"]), vsub(strut, tip))
-    ct = apply(Wp, q["crank_t"])
+    ct = apply(Wt, q["crank_t"])
     d0, d1 = vsub(q["crank_t"], q["crank_f"]), vsub(ct, q["crank_f"])
     Wc = aim(q["crank_f"], q["crank_f"], d0, d1, vlen(d1) / vlen(d0))
     return {"thumb_prox": Wp, "thumb_tip": Wt, "thumb_horn": Wh, "thumb_pushrod": Wrod, "thumb_crank": Wc}, \
-        dict(horn=gamma, crank_stretch=vlen(d1) / vlen(d0))
+        dict(horn=gamma, crank_stretch=vlen(d1) / vlen(d0), crank_side=thumb_side(apply(inv_rigid(Wp), ct)), tip=tip_a)
 
 
 # ---- 骨の一覧 -----------------------------------------------------------
