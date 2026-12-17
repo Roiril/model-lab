@@ -173,14 +173,15 @@ for n, t in parts.items():
     print("[pose]  ", n, t)
 
 W = joints(q)
-foot, up, _, _ = frame(W, q)
+foot, up, pads, _ = frame(W, q)
 forward = unit(np.array([0, 0, 1.0]) - up * up[2])      # 手首から指先への向き。駒の座標の +x に置く
 R = np.array([forward, np.cross(up, forward), up])
 place = np.column_stack([R, -R @ foot])
 names = list(heads)
 out = dict(bones=names, rest=[float(x) for n in names for x in heads[n][0]],
            mats=[float(x) for n in names for x in W.get(n, np.eye(4))[:3].ravel()],
-           place=[float(x) for x in place.ravel()])
+           place=[float(x) for x in place.ravel()],
+           pads=[float(x) for n in TIPS for x in R @ (pads[n] - foot)])       # 駒に当たる腹の位置。駒はこの 2 点を結ぶ軸で回せる
 with open(opt["--out"], "w", encoding="utf-8", newline="\n") as f:
     json.dump(out, f)
 print("[pose]", opt["--out"])
